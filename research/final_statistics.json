@@ -1,0 +1,9 @@
+{
+    "mean_similarity_score": 0.7603975581680846,
+    "standard_deviation": 0.07579553572472857,
+    "variance": 0.005744963235798604,
+    "confidence_interval_lower": 0.730685708163991,
+    "confidence_interval_upper": 0.7901094081721782,
+    "t_statistic": 28.635163745641947,
+    "p_value": 8.85176400288944e-06
+}

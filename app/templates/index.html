@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PyMentor — Intelligent Video Tutor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar(false)"></div>
+
+  <!-- ─── SIDEBAR ─── -->
+  <aside class="sidebar" id="sidebar" aria-label="Course Videos and Chat History">
+    <div class="sidebar-tabs" role="tablist">
+      <button type="button" class="tab-btn active" id="tabHistoryBtn" role="tab" aria-selected="true" onclick="switchSidebarTab('history')">
+        History
+      </button>
+      <button type="button" class="tab-btn" id="tabVideosBtn" role="tab" aria-selected="false" onclick="switchSidebarTab('videos')">
+        Videos (<span id="videoCountBadge">{{ videos|length }}</span>)
+      </button>
+    </div>
+
+    <!-- History Panel -->
+    <div class="sidebar-panel active" id="panelHistory">
+      <div class="sidebar-header">
+        <span class="sidebar-title">Chat History</span>
+        {% if history %}
+        <form method="POST" action="{{ url_for('web.clear_history') }}" onsubmit="return confirm('Clear all chat history?')">
+          <button type="submit" class="clear-btn">Clear all</button>
+        </form>
+        {% endif %}
+      </div>
+
+      <div class="history-list" id="historyList">
+        {% if history %}
+          {% for item in history %}
+          <div class="history-item" tabindex="0" role="button" onclick="showDetail({{ loop.index0 }})" onkeydown="if(event.key==='Enter') showDetail({{ loop.index0 }})">
+            <div class="q-text">{{ item.question }}</div>
+            <div class="meta">
+              <span class="timestamp">{{ item.timestamp }}</span>
+              {% if item.mode %}
+              <span class="mode-badge {{ item.mode|lower }}">{{ item.mode }}</span>
+              {% endif %}
+            </div>
+            <form class="del-form" method="POST" action="{{ url_for('web.delete_entry', entry_id=item.id) }}">
+              <button type="submit" class="del-btn" aria-label="Delete history entry" onclick="event.stopPropagation(); return confirm('Delete this entry?')">✕</button>
+            </form>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty-history">
+            <div class="icon">📭</div>
+            No history yet.<br>Ask your first question!
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Videos & Upload Panel -->
+    <div class="sidebar-panel" id="panelVideos">
+      <div class="sidebar-header">
+        <span class="sidebar-title">Upload &amp; Index Video</span>
+      </div>
+
+      <form class="upload-form" id="uploadForm" enctype="multipart/form-data">
+        <label class="file-drop" for="videoFileInput">
+          <input type="file" id="videoFileInput" name="file" accept=".mp4,.mkv,.avi,.mov,.webm,.m4v" required>
+          <span class="file-label" id="fileLabel">Choose a video file (.mp4, .mkv, .mov...)</span>
+        </label>
+        <div class="upload-fields">
+          <input type="text" name="number" id="videoNumberInput" placeholder="Lesson # (optional)" maxlength="64" aria-label="Lesson number">
+          <input type="text" name="title" id="videoTitleInput" placeholder="Title (optional)" maxlength="255" aria-label="Video title">
+        </div>
+        <button type="submit" class="upload-btn" id="uploadSubmitBtn">Upload &amp; Process</button>
+
+        <div class="upload-progress-wrap" id="uploadProgressWrap" hidden>
+          <div class="progress-track">
+            <div class="progress-fill" id="uploadProgressFill" style="width: 0%"></div>
+          </div>
+          <span class="progress-text" id="uploadProgressText">Uploading... 0%</span>
+        </div>
+        <div class="inline-alert error" id="uploadError" role="alert" hidden></div>
+        <div class="inline-alert success" id="uploadSuccess" role="status" hidden></div>
+      </form>
+
+      <div class="sidebar-subheader">
+        <span>Processed Videos</span>
+        <span class="chunks-pill">{{ indexed_chunks }} chunks indexed</span>
+      </div>
+
+      <div class="video-list" id="videoList">
+        {% if videos %}
+          {% for v in videos %}
+          <div class="video-card" data-video-id="{{ v.id }}">
+            <div class="video-card-top">
+              <div class="video-name" title="{{ v.title }}">#{{ v.number }} · {{ v.title }}</div>
+              <span class="video-status status-{{ v.status }}">{{ v.status }}</span>
+            </div>
+            <div class="video-msg">{{ v.status_message }}</div>
+            {% if v.status != 'completed' and v.status != 'failed' %}
+            <div class="progress-track small">
+              <div class="progress-fill" style="width: {{ v.progress }}%"></div>
+            </div>
+            {% endif %}
+            <div class="video-actions">
+              <span class="video-meta">{{ v.chunk_count }} chunks</span>
+              <div class="video-btns">
+                {% if v.status == 'failed' %}
+                <button type="button" class="mini-btn" onclick="retryVideo('{{ v.id }}')">Retry</button>
+                {% endif %}
+                <button type="button" class="mini-btn danger" onclick="deleteVideo('{{ v.id }}')">Delete</button>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty-history">
+            <div class="icon">🎬</div>
+            No uploaded videos yet.<br>Upload a lecture above or use pre-indexed chunks ({{ indexed_chunks }}).
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </aside>
+
+  <!-- ─── MAIN ─── -->
+  <main class="main">
+    <header class="topbar">
+      <button type="button" class="menu-btn" aria-label="Toggle sidebar" onclick="toggleSidebar(true)">☰</button>
+      <div class="logo-mark">🎓</div>
+      <div class="logo-text"><span>Py</span>Mentor</div>
+      <div class="topbar-meta">
+        <span class="index-badge" id="indexBadge">{{ indexed_chunks }} chunks</span>
+        <div class="status-pill" id="statusPill">
+          <div class="status-dot"></div>
+          <span>RAG Ready</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="chat-area" id="chatArea" aria-live="polite">
+      {% if error_message %}
+      <div class="inline-alert error chat-alert" role="alert">{{ error_message }}</div>
+      {% endif %}
+
+      {% if not question and not answer %}
+      <div class="welcome" id="welcomeState">
+        <div class="welcome-icon">🎓</div>
+        <h2>Ask <span>PyMentor</span> anything</h2>
+        <p>Domain-independent intelligent tutoring powered by Whisper, BGE-M3, and Llama 3.2. Upload educational videos or query indexed lectures with exact timestamp citations.</p>
+        <div class="suggestions">
+          <button type="button" class="suggestion-chip" onclick="fillQuery(this)">What is a Python list?</button>
+          <button type="button" class="suggestion-chip" onclick="fillQuery(this)">Explain inheritance in detail</button>
+          <button type="button" class="suggestion-chip" onclick="fillQuery(this)">How does exception handling work?</button>
+          <button type="button" class="suggestion-chip" onclick="fillQuery(this)">How do you open a file in Python?</button>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if question %}
+      <div class="msg-block">
+        <div class="msg-row user">
+          <div class="avatar user-av">U</div>
+          <div class="bubble">{{ question }}</div>
+        </div>
+        <div class="msg-meta" style="justify-content:flex-end;">
+          {% if mode_label %}<span class="mode-badge {{ mode_label|lower }}">{{ mode_label }}</span>{% endif %}
+          <span>Asked</span>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if answer %}
+      <div class="msg-block">
+        <div class="msg-row bot">
+          <div class="avatar bot-av">🎓</div>
+          <div class="bubble">{{ answer }}</div>
+        </div>
+        {% if sources %}
+        <div class="sources-section">
+          <div class="sources-title">Retrieved Video Sources ({{ sources|length }})</div>
+          <div class="sources-grid">
+            {% for src in sources %}
+            <div class="source-card">
+              <div class="source-header">
+                <span class="source-video">#{{ src.number }} · {{ src.title }}</span>
+                <span class="source-score">{{ (src.similarity_score * 100)|round(1) }}% match</span>
+              </div>
+              <div class="source-time">Timestamp: {{ src.start }}s – {{ src.end }}s</div>
+              <div class="source-text">{{ src.text }}</div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+        <div class="msg-meta">
+          <span>PyMentor · Grounded RAG</span>
+        </div>
+      </div>
+      {% endif %}
+    </section>
+
+    <footer class="input-area">
+      <div class="inline-alert error chat-alert" id="chatError" role="alert" hidden></div>
+      <form method="POST" action="{{ url_for('web.home') }}" id="chatForm">
+        <div class="input-wrap">
+          <textarea
+            name="question"
+            id="questionInput"
+            placeholder="Ask a question about your uploaded or indexed videos..."
+            rows="1"
+            onkeydown="handleKey(event)"
+            oninput="autoResize(this)"
+            aria-label="Ask a question"
+          ></textarea>
+          <button type="submit" class="send-btn" id="sendBtn" title="Send question" aria-label="Send question">
+            <span id="sendIcon">➤</span>
+            <span id="sendSpinner" class="spinner" hidden></span>
+          </button>
+        </div>
+      </form>
+      <div class="input-hint">Start with "Explain" or "How" for detailed answers · Press Enter to send, Shift+Enter for newline</div>
+    </footer>
+  </main>
+
+  <!-- ─── HISTORY DETAIL MODAL ─── -->
+  <div class="detail-overlay" id="detailOverlay" onclick="closeDetail(event)" role="dialog" aria-modal="true" aria-labelledby="detailQ">
+    <div class="detail-modal">
+      <div class="detail-header">
+        <h3>📖 Past Conversation</h3>
+        <button type="button" class="close-modal" aria-label="Close modal" onclick="closeDetailModal()">✕</button>
+      </div>
+      <div class="detail-body">
+        <div class="detail-q" id="detailQ"></div>
+        <div class="detail-a" id="detailA"></div>
+        <div class="detail-ts" id="detailTs"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.PYMENTOR_HISTORY = [
+      {% for item in history %}
+      {
+        q: {{ item.question|tojson }},
+        a: {{ item.answer|tojson }},
+        mode: {{ (item.mode or '')|tojson }},
+        ts: {{ item.timestamp|tojson }}
+      }{% if not loop.last %},{% endif %}
+      {% endfor %}
+    ];
+  </script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

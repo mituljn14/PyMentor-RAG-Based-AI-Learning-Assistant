@@ -1,0 +1,23 @@
+{
+  "name": "pymentor-backend",
+  "version": "2.0.0",
+  "description": "PyMentor Node.js + Express API Gateway with MongoDB & SQLite persistence",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "lint": "node --check src/server.js && node --check src/app.js && node --check src/config.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "mongoose": "^8.10.0",
+    "morgan": "^1.10.0",
+    "multer": "^2.0.0",
+    "sqlite3": "^5.1.7"
+  }
+}

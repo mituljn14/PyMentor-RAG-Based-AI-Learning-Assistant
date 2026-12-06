@@ -1,0 +1,26 @@
+query,rank,similarity_score
+What is a Python list?,1,0.783180046798018
+What is a Python list?,2,0.7596474605498782
+What is a Python list?,3,0.7226972941255936
+What is a Python list?,4,0.7081366035772556
+What is a Python list?,5,0.680211235440372
+How does a for loop work?,1,0.826887769975272
+How does a for loop work?,2,0.8051462619467988
+How does a for loop work?,3,0.7665802406494346
+How does a for loop work?,4,0.7570491650250184
+How does a for loop work?,5,0.7564756740491726
+What is inheritance?,1,0.9321639427019702
+What is inheritance?,2,0.9202510083652394
+What is inheritance?,3,0.7861580811628375
+What is inheritance?,4,0.7503390968111152
+What is inheritance?,5,0.7478181689179517
+What is exception handling?,1,0.7684955283840831
+What is exception handling?,2,0.7611333128100994
+What is exception handling?,3,0.6262317175135438
+What is exception handling?,4,0.6259283266300184
+What is exception handling?,5,0.6241194944651258
+How do you open a file in Python?,1,0.8285425525663273
+How do you open a file in Python?,2,0.8247252500111246
+How do you open a file in Python?,3,0.766335174300133
+How do you open a file in Python?,4,0.7427134596061147
+How do you open a file in Python?,5,0.7389720878196135

@@ -1,8 +1,55 @@
-embeddings.joblib
-*.joblib
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+
+# Virtual environments & Node
+venv/
+env/
+.venv/
+node_modules/
+frontend/dist/
+
+# Secrets & local config
+.env
+.env.local
+.env.*.local
+
+# Large binary models, media & generated data
 *.pt
 *.bin
 *.pth
-venv/
-env/
-__pycache__/
+*.joblib
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.mp4
+*.mp3
+research/audios/
+research/video/
+data/uploads/*
+data/transcripts/*
+data/processed/*
+data/embeddings/*
+storage/*
+!data/uploads/.gitkeep
+!data/transcripts/.gitkeep
+!data/processed/.gitkeep
+!data/embeddings/.gitkeep
+!storage/.gitkeep
+
+# Notebook & IDE artifacts
+.ipynb_checkpoints/
+.vscode/
+.idea/
+*.log
+prompt.txt
+history.txt

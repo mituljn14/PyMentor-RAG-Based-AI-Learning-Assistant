@@ -1,0 +1,146 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: pymentor-mongo
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - pymentor-net
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: pymentor-ollama
+    restart: unless-stopped
+    volumes:
+      - ollama_models:/root/.ollama
+    networks:
+      - pymentor-net
+    # Uncomment on an NVIDIA GPU host with nvidia-container-toolkit:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  pymentor-ai:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: pymentor-ai:latest
+    container_name: pymentor-ai
+    restart: unless-stopped
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      APP_ENV: production
+      APP_HOST: 0.0.0.0
+      APP_PORT: 5000
+      OLLAMA_BASE_URL: http://ollama:11434
+      DATABASE_URL: sqlite:///./data/pymentor.db
+      EMBEDDINGS_FILE: /app/data/embeddings/embeddings.joblib
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-}
+    volumes:
+      - ../data:/app/data
+      - ../storage:/app/storage
+    depends_on:
+      - ollama
+    healthcheck:
+      test: ["CMD", "python", "scripts/health_check.py"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+    networks:
+      - pymentor-net
+    expose:
+      - "5000"
+
+  express-api:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    image: pymentor-express-api:latest
+    container_name: pymentor-express-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      NODE_PORT: 4000
+      AI_SERVICE_URL: http://pymentor-ai:5000
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-}
+      EXPRESS_DB_MODE: auto
+      MONGODB_URI: mongodb://mongo:27017/pymentor
+      EXPRESS_SQLITE_PATH: /app/data/pymentor.db
+      SERVE_REACT_BUILD: "false"
+    volumes:
+      - ../data:/app/data
+    depends_on:
+      mongo:
+        condition: service_healthy
+      pymentor-ai:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - pymentor-net
+    expose:
+      - "4000"
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    image: pymentor-frontend:latest
+    container_name: pymentor-frontend
+    restart: unless-stopped
+    depends_on:
+      express-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/nginx-health"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - pymentor-net
+    expose:
+      - "80"
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: pymentor-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      # - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      frontend:
+        condition: service_healthy
+      express-api:
+        condition: service_healthy
+    networks:
+      - pymentor-net
+
+volumes:
+  mongo_data:
+  ollama_models:
+
+networks:
+  pymentor-net:
+    driver: bridge
