@@ -5,6 +5,7 @@ from __future__ import annotations
 import shutil
 
 from flask import Blueprint, jsonify
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.dependencies import get_container
 from app.models.schemas import HealthResponse
@@ -32,7 +33,7 @@ def readiness_check():
     db_ok = False
     try:
         db_ok = container.video_repo.ping()
-    except Exception:
+    except SQLAlchemyError:
         db_ok = False
 
     ollama_ok = False

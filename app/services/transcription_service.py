@@ -90,8 +90,7 @@ class TranscriptionService:
                 continue
             start = round(float(seg.get("start", 0.0)), 2)
             end = round(float(seg.get("end", start)), 2)
-            if end < start:
-                end = start
+            end = max(end, start)
             cleaned_segments.append({"start": start, "end": end, "text": text})
 
         full_text = clean_transcript_text(str(result.get("text", "")))

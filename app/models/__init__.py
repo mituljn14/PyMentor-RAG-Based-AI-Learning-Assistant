@@ -13,14 +13,14 @@ from app.models.schemas import (
 
 __all__ = [
     "Base",
-    "VideoRecord",
-    "TranscriptChunk",
-    "QueryHistory",
-    "VideoStatus",
-    "VideoResponse",
-    "VideoListResponse",
-    "QuestionRequest",
-    "RetrievedChunk",
-    "QuestionResponse",
     "HealthResponse",
+    "QueryHistory",
+    "QuestionRequest",
+    "QuestionResponse",
+    "RetrievedChunk",
+    "TranscriptChunk",
+    "VideoListResponse",
+    "VideoRecord",
+    "VideoResponse",
+    "VideoStatus",
 ]

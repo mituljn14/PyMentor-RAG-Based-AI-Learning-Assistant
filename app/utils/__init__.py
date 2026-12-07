@@ -5,9 +5,9 @@ from app.utils.similarity import cosine_similarity_batch, normalize_vector, norm
 
 __all__ = [
     "compute_file_sha256",
-    "ensure_dir",
-    "stream_save_file",
     "cosine_similarity_batch",
+    "ensure_dir",
     "normalize_vector",
     "normalize_vectors",
+    "stream_save_file",
 ]

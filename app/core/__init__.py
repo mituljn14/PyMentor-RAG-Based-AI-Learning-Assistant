@@ -3,4 +3,4 @@
 from app.core.config import Settings, get_settings
 from app.core.exceptions import PyMentorError
 
-__all__ = ["Settings", "get_settings", "PyMentorError"]
+__all__ = ["PyMentorError", "Settings", "get_settings"]

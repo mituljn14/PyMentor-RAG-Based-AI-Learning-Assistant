@@ -280,7 +280,7 @@ class PipelineService:
             return completed
 
         except Exception as exc:
-            logger.exception("Video pipeline failed for %s: %s", video_id, exc)
+            logger.exception("Video pipeline failed for %s", video_id)
             failed = self.video_repo.update_video_status(
                 video_id,
                 status=VideoStatus.FAILED,

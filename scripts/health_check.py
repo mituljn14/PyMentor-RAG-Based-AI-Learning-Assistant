@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import sys
+import urllib.error
 import urllib.request
 
 
@@ -14,7 +15,7 @@ def main() -> int:
         with urllib.request.urlopen(url, timeout=5) as resp:
             if resp.status == 200:
                 return 0
-    except Exception as exc:
+    except (urllib.error.URLError, OSError, ValueError) as exc:
         print(f"Health check failed: {exc}", file=sys.stderr)
     return 1
 

@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Base(DeclarativeBase):
@@ -42,7 +42,7 @@ class VideoRecord(Base):
         DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
     )
 
-    chunks: Mapped[list["TranscriptChunk"]] = relationship(
+    chunks: Mapped[list[TranscriptChunk]] = relationship(
         back_populates="video", cascade="all, delete-orphan"
     )
 
@@ -65,7 +65,7 @@ class TranscriptChunk(Base):
     embedding_model: Mapped[str] = mapped_column(String(128), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
-    video: Mapped["VideoRecord"] = relationship(back_populates="chunks")
+    video: Mapped[VideoRecord] = relationship(back_populates="chunks")
 
 
 class QueryHistory(Base):

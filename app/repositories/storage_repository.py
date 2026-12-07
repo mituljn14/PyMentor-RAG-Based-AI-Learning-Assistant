@@ -96,6 +96,7 @@ class AzureBlobStorageBackend(StorageBackend):
         if not account_url:
             raise StorageError("AZURE_STORAGE_ACCOUNT_URL must be set for azure_blob backend.")
         try:
+            from azure.core.exceptions import AzureError
             from azure.identity import DefaultAzureCredential
             from azure.storage.blob import BlobServiceClient
         except ImportError as exc:
@@ -103,6 +104,7 @@ class AzureBlobStorageBackend(StorageBackend):
                 "Azure storage dependencies missing. Install 'azure-storage-blob' and 'azure-identity'."
             ) from exc
 
+        self._azure_error_cls = AzureError
         self.scratch_dir = ensure_dir(Path(scratch_dir).resolve())
         credential = DefaultAzureCredential()
         self._service_client = BlobServiceClient(account_url=account_url, credential=credential)
@@ -110,7 +112,7 @@ class AzureBlobStorageBackend(StorageBackend):
         try:
             if not self._container_client.exists():
                 self._container_client.create_container()
-        except Exception as exc:
+        except (self._azure_error_cls, OSError) as exc:
             logger.warning("Could not verify/create Azure container '%s': %s", container_name, exc)
 
     def save_stream(self, stream: BinaryIO, key: str) -> tuple[int, str]:
@@ -153,5 +155,5 @@ class AzureBlobStorageBackend(StorageBackend):
     def delete(self, key: str) -> None:
         try:
             self._container_client.get_blob_client(key).delete_blob()
-        except Exception as exc:
+        except (self._azure_error_cls, OSError) as exc:
             logger.warning("Azure Blob delete failed for '%s': %s", key, exc)

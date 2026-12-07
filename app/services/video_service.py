@@ -100,6 +100,6 @@ class VideoService:
             )
             if proc.returncode == 0 and proc.stdout.strip():
                 return round(float(proc.stdout.strip()), 2)
-        except Exception:
+        except (subprocess.SubprocessError, ValueError, OSError):
             return None
         return None

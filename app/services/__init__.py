@@ -9,12 +9,12 @@ from app.services.transcription_service import TranscriptionService
 from app.services.video_service import VideoService
 
 __all__ = [
-    "VideoService",
-    "TranscriptionService",
     "ChunkingService",
     "EmbeddingProvider",
     "OllamaEmbeddingService",
-    "RetrievalService",
-    "RAGService",
     "PipelineService",
+    "RAGService",
+    "RetrievalService",
+    "TranscriptionService",
+    "VideoService",
 ]
