@@ -15,7 +15,7 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "helmet": "^8.0.0",
-    "mongoose": "^8.10.0",
+    "mongoose": "^9.13.4",
     "morgan": "^1.10.0",
     "multer": "^2.0.0",
     "sqlite3": "^5.1.7"
